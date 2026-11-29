@@ -108,12 +108,18 @@ jobs:
         if: steps.state.outputs.skip == 'false'
         run: |
           set -euo pipefail
+          # cd 进 upstream 再 corepack：Corepack 要在【含 packageManager 的目录】解析 pnpm 版本，
+          # 独立本仓库本身没有 package.json/packageManager，否则会下 pnpm 最新版并 ERR_PNPM_BAD_PM_VERSION。
+          cd "${{ env.SRC_DIR }}"
           corepack enable
-          pnpm -C "${{ env.SRC_DIR }}" install --frozen-lockfile
+          pnpm install --frozen-lockfile
 
       - name: 构建官方制品（Host + Client + Web）
         if: steps.state.outputs.skip == 'false'
-        run: pnpm -C "${{ env.SRC_DIR }}" run build:official --serial
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}"
+          pnpm run build:official --serial
 
       - name: 打包 Linux 程序包（版本号与官方一致）
         if: steps.state.outputs.skip == 'false'
