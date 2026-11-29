@@ -1,0 +1,334 @@
+# b2：独立仓库版。不需要任何 deepseek-harness fork。
+# 1. 每 4 小时（或手动）检查上游 deepseek-ai/deepseek-harness 的最新 dsh-v* tag；
+# 2. actions/checkout 上游该 tag 到 upstream/，从【本仓库】 patches/dsh-linux-desktop-support.patch git apply；
+# 3. pnpm run build:official + package:linux:x64 产出 AppImage + deb + rpm（rpm 由 prepackaged 二遍产出）；
+# 4. 发布到【本仓库】 releases（更新源 + 分发下载），nightly/stable 双通道元数据；
+# 5. 可选：把 deb/rpm 聚合成带 GPG 签名 APT 源 + DNF 源 + 落地页，发布到本仓库 GitHub Pages。
+#
+# 本仓库不改动上游；上游只读，补丁只在临时 checkout 里应用，不向上游提交。
+
+name: linux-desktop
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: '即使 release 已存在也强制重新构建并覆盖'
+        type: boolean
+        default: false
+      formats:
+        description: 'Linux 包格式（rpm 由 prepackaged 二遍产出；定时构建恒为 AppImage,deb,rpm）'
+        type: choice
+        default: 'AppImage,deb,rpm'
+        options:
+          - 'AppImage,deb,rpm'
+          - 'AppImage,deb'
+          - 'AppImage'
+          - 'deb'
+          - 'rpm'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: linux-desktop
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_REPOSITORY: deepseek-ai/deepseek-harness
+  # 补丁在本仓库；上游 checkout 到 upstream/。
+  PATCH_PATH: patches/dsh-linux-desktop-support.patch
+  SELF_DIR: dsh-linux-desktop
+  SRC_DIR: upstream
+  ART_REL: apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: 检出本仓库（补丁）
+        uses: actions/checkout@v4
+        with:
+          path: ${{ env.SELF_DIR }}
+
+      - name: 解析最新的上游 dsh-v* tag
+        id: tag
+        run: |
+          set -euo pipefail
+          TAG=$(git ls-remote --tags --refs "https://github.com/${UPSTREAM_REPOSITORY}.git" \
+            'dsh-v*' | awk '{print $2}' | sed 's|refs/tags/||' | sort -V | tail -1)
+          if [ -z "$TAG" ]; then
+            echo "::error::上游还没有 dsh-v* tag"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          VERSION="${TAG#dsh-v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "上游最新桌面版：$TAG（版本 $VERSION）"
+
+      - name: 查询本仓库是否已发布该版本
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          if [ "$FORCE" != "true" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "已存在 $TAG 的 release，跳过构建"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 检出上游 tag
+        if: steps.state.outputs.skip == 'false'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM_REPOSITORY }}
+          ref: ${{ steps.tag.outputs.tag }}
+          path: ${{ env.SRC_DIR }}
+          fetch-depth: 1
+
+      - name: 应用 Linux 补丁
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}"
+          git apply "${GITHUB_WORKSPACE}/${{ env.SELF_DIR }}/${{ env.PATCH_PATH }}"
+          echo "已应用补丁到上游 ${{ steps.tag.outputs.tag }}"
+
+      - name: 安装 pnpm 与依赖
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm -C "${{ env.SRC_DIR }}" install --frozen-lockfile
+
+      - name: 构建官方制品（Host + Client + Web）
+        if: steps.state.outputs.skip == 'false'
+        run: pnpm -C "${{ env.SRC_DIR }}" run build:official --serial
+
+      - name: 打包 Linux 程序包（版本号与官方一致）
+        if: steps.state.outputs.skip == 'false'
+        env:
+          DSH_DESKTOP_LINUX_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download
+          DSH_DESKTOP_UPDATE_CHANNEL: nightly
+          # 主打包出 AppImage + deb；rpm 由下方 prepackaged 第二遍产出
+          # （electron-builder 26 的 linux.rpm 无 packageName 选项，rpmbuild 拒绝
+          #   productName 中的空格，故 rpm 需无空格 productName 单独打包）。
+          DSH_DESKTOP_LINUX_TARGETS: ${{ inputs.formats || 'AppImage,deb' }}
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}/apps/desktop"
+          # 主打包恒剔除 rpm：rpmbuild 拒绝空格包名，rpm 由第二遍 prepackaged 产出。
+          DSH_DESKTOP_LINUX_TARGETS=$(tr ',' '\n' <<< "${DSH_DESKTOP_LINUX_TARGETS}" | grep -vx 'rpm' | paste -sd, -)
+          pnpm run package:linux:x64 --unsigned \
+            --build-version "${{ steps.tag.outputs.version }}"
+
+      - name: 打包 RPM（复用 linux-unpacked，无空包包名）
+        if: steps.state.outputs.skip == 'false' && contains(inputs.formats || 'AppImage,deb,rpm', 'rpm')
+        env:
+          # 独立调用需要与主打包相同的配置工厂输入。
+          DSH_DESKTOP_APP_ID: com.deepseek.harness
+          DSH_DESKTOP_TARGET_PLATFORM: linux
+          DSH_DESKTOP_TARGET_ARCH: x64
+          DSH_DESKTOP_LINUX_TARGETS: rpm
+          DSH_DESKTOP_LINUX_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download
+          DSH_DESKTOP_UPDATE_CHANNEL: nightly
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}/apps/desktop"
+          # 与上游 mac --prepackaged 模式一致：完整配置 + extraMetadata 覆盖包名
+          # （electron-builder 26 的 linux 选项无 packageName 字段，rpmbuild 拒绝空格包名）。
+          # 单独输出目录：rpm 第二遍不能覆盖主包产生的 AppImage 更新元数据（nightly/stable-linux.yml）。
+          pnpm exec electron-builder --linux rpm --x64 \
+            --config electron-builder.config.mjs \
+            -c.productName=deepseek-harness \
+            --config.directories.output="$RUNNER_TEMP/rpm-out" \
+            --prepackaged .desktop-build/targets/linux-x64/unsigned-artifacts/linux-unpacked \
+            --publish never
+
+      - name: 准备更新元数据（nightly/stable 双通道）
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}/${{ env.ART_REL }}"
+          # electron-builder 生成的元数据名随 channel 变化（latest-linux.yml 或 nightly-linux.yml）；
+          # 仅 AppImage 目标会生成元数据，纯 deb/rpm 构建跳过此步。
+          SRC=
+          for candidate in latest-linux.yml nightly-linux.yml; do
+            if [ -f "$candidate" ]; then SRC="$candidate"; break; fi
+          done
+          if [ -z "$SRC" ]; then
+            if grep -q AppImage <<< "${{ inputs.formats || 'AppImage,deb,rpm' }}"; then
+              echo "::error::electron-builder 未生成 Linux 更新元数据 yml"
+              ls -la
+              exit 1
+            fi
+            echo "无 AppImage 目标，跳过更新元数据"
+            exit 0
+          fi
+          echo "元数据源文件：$SRC"
+          # 双通道 nightly/stable 内容相同（同一构建）；源已是目标名时不自我复制。
+          if [ "$SRC" != nightly-linux.yml ]; then cp "$SRC" nightly-linux.yml; fi
+          if [ "$SRC" != stable-linux.yml ]; then cp "$SRC" stable-linux.yml; fi
+          # rpm 由 prepackaged 第二遍输出到独立目录；产物收进产物目录供发布与软件源使用。
+          if [ -n "${RUNNER_TEMP:-}" ] && [ -d "$RUNNER_TEMP/rpm-out" ]; then
+            cp "$RUNNER_TEMP/rpm-out"/*.rpm . 2>/dev/null || true
+          fi
+
+      - name: 发布到本仓库 releases（更新源 + 分发下载）
+        if: steps.state.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          ART="${{ env.SRC_DIR }}/${{ env.ART_REL }}"
+          shopt -s nullglob
+          ASSETS=("$ART"/*.AppImage "$ART"/*.AppImage.blockmap \
+                  "$ART"/nightly-linux.yml "$ART"/stable-linux.yml \
+                  "$ART"/*.deb "$ART"/*.rpm)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::error::产物目录中没有任何可发布文件"
+            ls -la "$ART" || true
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --target "${{ github.ref_name }}" \
+              --title "DeepSeek Harness Desktop (Linux) ${{ steps.tag.outputs.version }}" \
+              --notes "自动跟进上游 ${TAG} 构建的 Linux 包（b2 独立仓库：未改动上游，应用 dsh-linux-desktop 补丁）。AppImage 支持应用内点升级；deb/rpm 是安装器，走系统包管理器安装/升级（软件源见本仓库 Pages：apt/dnf 一条命令升级）。更新源：本仓库 releases/latest/download。"
+          fi
+
+      - name: 安装软件源工具
+        if: steps.state.outputs.skip == 'false' && (contains(inputs.formats || 'AppImage,deb,rpm', 'deb') || contains(inputs.formats || 'AppImage,deb,rpm', 'rpm'))
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnupg createrepo-c >/dev/null
+
+      - name: 生成 APT / DNF 软件源
+        id: repos
+        if: steps.state.outputs.skip == 'false'
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          ART="${{ env.SRC_DIR }}/${{ env.ART_REL }}"
+          SITE="$RUNNER_TEMP/site"
+          PAGES_URL="https://${{ github.repository_owner }}.github.io/${GITHUB_REPOSITORY#*/}"
+          SITE_BUILT=false
+          mkdir -p "$SITE/apt/dists/stable/main/binary-amd64" "$SITE/rpm"
+          shopt -s nullglob
+          # 后续会 cd 进 $SITE/$SITE/apt，必须用绝对路径记住产物位置。
+          DEBS=("$REPO_ROOT/$ART"/*.deb)
+          RPMS=("$REPO_ROOT/$ART"/*.rpm)
+
+          # ── APT 源（需要 GPG 私钥 Secret；缺失则跳过，releases 下载方式不受影响）──
+          if [ ${#DEBS[@]} -gt 0 ] && [ -n "$APT_GPG_PRIVATE_KEY" ]; then
+            printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import 2>/dev/null
+            DEB="${DEBS[0]}"
+            POOL="pool/main/d/deepseek-harness/$(basename "$DEB")"
+            mkdir -p "$(dirname "$SITE/apt/$POOL")"
+            cp "$DEB" "$SITE/apt/$POOL"
+            SIZE=$(stat -c%s "$DEB"); SHA=$(sha256sum "$DEB" | cut -d' ' -f1)
+            {
+              echo "Package: $(dpkg-deb -f "$DEB" Package)"
+              echo "Version: $(dpkg-deb -f "$DEB" Version)"
+              echo "Architecture: $(dpkg-deb -f "$DEB" Architecture)"
+              echo "Maintainer: $(dpkg-deb -f "$DEB" Maintainer)"
+              echo "Description: $(dpkg-deb -f "$DEB" Description | head -1)"
+              echo "Filename: $POOL"
+              echo "Size: $SIZE"
+              echo "SHA256: $SHA"
+              echo
+            } > "$SITE/apt/dists/stable/main/binary-amd64/Packages"
+            gzip -k9 "$SITE/apt/dists/stable/main/binary-amd64/Packages"
+            cd "$SITE/apt"
+            {
+              echo 'Origin: DeepSeek Harness'
+              echo 'Label: deepseek-harness'
+              echo 'Suite: stable'
+              echo 'Codename: stable'
+              echo "Date: $(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S UTC')"
+              echo 'Architectures: amd64'
+              echo 'Components: main'
+              echo 'Description: DeepSeek Harness Linux packages'
+              echo 'SHA256:'
+              for f in $(find dists -type f ! -name 'Release*' ! -name 'InRelease' | sort); do
+                # Debian 约定：<哈希> <字节数> <相对 dists/stable/ 的路径>。
+                printf ' %s %s %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c%s "$f")" "${f#dists/stable/}"
+              done
+            } > dists/stable/Release
+            gpg --batch --pinentry-mode loopback --passphrase "$APT_GPG_PASSPHRASE" --trust-model always \
+              --clearsign --output dists/stable/InRelease dists/stable/Release
+            gpg --batch --pinentry-mode loopback --passphrase "$APT_GPG_PASSPHRASE" \
+              --detach-sign --output dists/stable/Release.gpg dists/stable/Release
+            gpg --armor --export > "$SITE/dsh-repo.asc"
+            SITE_BUILT=true
+            echo "APT 软件源已生成（GPG 签名）"
+          else
+            if [ ${#DEBS[@]} -gt 0 ]; then
+              echo "::notice::未配置 APT_GPG_PRIVATE_KEY Secret，跳过 APT 软件源（deb 仍随 release 发布）"
+            fi
+          fi
+
+          # ── DNF 源（元数据不签名，gpgcheck=0；适合个人/小范围分发）──
+          if [ ${#RPMS[@]} -gt 0 ]; then
+            cd "$SITE"
+            cp "${RPMS[0]}" rpm/
+            createrepo_c rpm >/dev/null
+            cat > rpm/deepseek-harness.repo <<EOF
+          [deepseek-harness]
+          name=DeepSeek Harness
+          baseurl=$PAGES_URL/rpm
+          enabled=1
+          gpgcheck=0
+          type=rpm-md
+          EOF
+            echo "DNF 软件源已生成"
+            SITE_BUILT=true
+          fi
+
+          # ── 落地页：两种源的接入命令 ──
+          cd "$SITE"
+          cat > index.html <<EOF
+          <!doctype html><meta charset="utf-8"><title>DeepSeek Harness Linux 软件源</title>
+          <h2>APT（Debian/Ubuntu 系）</h2>
+          <pre>curl -fsSL $PAGES_URL/dsh-repo.asc | sudo gpg --dearmor -o /etc/apt/keyrings/dsh-repo.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/dsh-repo.gpg arch=amd64] $PAGES_URL/apt stable main" | sudo tee /etc/apt/sources.list.d/dsh-repo.list
+          sudo apt update &amp;&amp; sudo apt install deepseek-harness</pre>
+          <h2>DNF（Fedora/openSUSE 系）</h2>
+          <pre>curl -fsSL $PAGES_URL/rpm/deepseek-harness.repo | sudo tee /etc/yum.repos.d/deepseek-harness.repo
+          sudo dnf install deepseek-harness</pre>
+          EOF
+          echo "site=$SITE_BUILT" >> "$GITHUB_OUTPUT"
+
+      - name: 部署软件源到 GitHub Pages
+        if: steps.state.outputs.skip == 'false' && steps.repos.outputs.site == 'true'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: 上传软件源站点
+        if: steps.state.outputs.skip == 'false' && steps.repos.outputs.site == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+      - name: 发布软件源站点
+        if: steps.state.outputs.skip == 'false' && steps.repos.outputs.site == 'true'
+        uses: actions/deploy-pages@v4
