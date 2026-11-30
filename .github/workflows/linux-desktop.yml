@@ -214,6 +214,13 @@ jobs:
           grep -qF "https://github.com/${{ github.repository }}/releases/latest/download" <<< "$UPDATE_YML" \
             || { echo "::error::更新源不是本仓库 releases/latest/download"; exit 1; }
           echo "OK：应用内一键升级链路就绪（package-type=deb + generic nightly 更新源）"
+          # 补丁把 Linux 纳入更新 feed 的平台映射（否则应用内检查更新会抛
+          # "desktop update: unsupported feed platform linux"）。直接查打进包的 bundle，
+          # 避免出现"源码改了、产物没带上"的假修复。
+          ASAR="$ART/linux-unpacked/resources/app.asar"
+          [ -f "$ASAR" ] || { echo "::error::缺少 linux-unpacked/resources/app.asar"; exit 1; }
+          grep -aq "desktop-linux" "$ASAR" || { echo "::error::包内 bundle 未包含 desktop-linux 平台映射，Linux 检查更新仍会报错"; exit 1; }
+          echo "OK：包内 bundle 已包含 Linux 更新平台映射"
 
       - name: 准备更新元数据（nightly/stable 双通道）
         if: steps.state.outputs.skip == 'false'

@@ -769,3 +769,42 @@ index 3cda38c..ac7eb7a 100644
    console.error('runtime payload: html')
    checkHtml()
    console.error('runtime payload: pty')
+
+diff --git a/apps/desktop/src/updates/electron-updater/provider.ts b/apps/desktop/src/updates/electron-updater/provider.ts
+index 13070f8..ea70d4b 100644
+--- a/apps/desktop/src/updates/electron-updater/provider.ts
++++ b/apps/desktop/src/updates/electron-updater/provider.ts
+@@ -10,7 +10,7 @@ import type { DesktopUpdateConfigVersion } from '../../update-settings.ts'
+ /** Origin of the active update channel: locked default stable vs unlocked explicit user selection. */
+ export type DesktopChannelSource = 'default' | 'explicit'
+ /** Platform identifier sent on feed metadata requests, matching Platform client headers. */
+-export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win'
++export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win' | 'desktop-linux'
+ /** CPU architecture identifier sent on feed metadata requests. */
+ export type DesktopFeedArch = 'arm64' | 'x64'
+ /** Generic server options consumed by electron-updater's GenericProvider. */
+@@ -46,6 +46,8 @@ type DesktopProviderUpdater = {
+ export function resolveDesktopFeedPlatform(platform: NodeJS.Platform = process.platform): DesktopFeedPlatform {
+   if (platform === 'darwin') return 'desktop-mac'
+   if (platform === 'win32') return 'desktop-win'
++  // Linux self-host builds use the same generic feed; the header is informational and ignored by static hosts.
++  if (platform === 'linux') return 'desktop-linux'
+   throw new Error(`desktop update: unsupported feed platform ${platform}`)
+ }
+ 
+diff --git a/apps/desktop/tests/update-provider.spec.ts b/apps/desktop/tests/update-provider.spec.ts
+index 0c8d9df..948a6b4 100644
+--- a/apps/desktop/tests/update-provider.spec.ts
++++ b/apps/desktop/tests/update-provider.spec.ts
+@@ -52,8 +52,9 @@ describe('desktop feed metadata headers', () => {
+     })
+   })
+ 
+-  it('rejects unsupported platforms and architectures instead of guessing wire names', () => {
+-    expect(() => resolveDesktopFeedPlatform('linux')).toThrow(/unsupported feed platform linux/u)
++  it('maps the Linux desktop platform and rejects unsupported platforms and architectures', () => {
++    expect(resolveDesktopFeedPlatform('linux')).toBe('desktop-linux')
++    expect(() => resolveDesktopFeedPlatform('freebsd')).toThrow(/unsupported feed platform freebsd/u)
+     expect(() => resolveDesktopFeedArch('ia32')).toThrow(/unsupported feed architecture ia32/u)
+   })
+ 
