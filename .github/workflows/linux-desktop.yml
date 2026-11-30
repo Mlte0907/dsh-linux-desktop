@@ -184,7 +184,8 @@ jobs:
           DEB=$(find "$ART" -maxdepth 1 -name '*.deb' | head -1)
           [ -n "$DEB" ] || { echo "::error::没有找到 .deb 产物"; exit 1; }
           echo "检查：$DEB"
-          LIST=$(dpkg-deb -c "$DEB" | awk '{print $6}')
+          # 用 tar 列表而非 dpkg-deb -c + awk：图标名含空格（"DeepSeek Harness.png"），按列取会被截断。
+          LIST=$(dpkg-deb --fsys-tarfile "$DEB" | tar -t)
           ICONS=$(grep -E '^\./usr/share/icons/hicolor/[0-9]+x[0-9]+/apps/.+\.png$' <<< "$LIST" || true)
           echo "=== 包内图标 ==="; echo "$ICONS"
           SIZES=$(sed -E 's|.*hicolor/([0-9]+x[0-9]+)/apps/.*|\1|' <<< "$ICONS" | sort -u)
