@@ -176,6 +176,28 @@ jobs:
             --prepackaged .desktop-build/targets/linux-x64/unsigned-artifacts/linux-unpacked \
             --publish never
 
+      - name: 校验安装包图标（标准 hicolor 尺寸 + .desktop 一致）
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          ART="${{ env.SRC_DIR }}/${{ env.ART_REL }}"
+          DEB=$(find "$ART" -maxdepth 1 -name '*.deb' | head -1)
+          [ -n "$DEB" ] || { echo "::error::没有找到 .deb 产物"; exit 1; }
+          echo "检查：$DEB"
+          LIST=$(dpkg-deb -c "$DEB" | awk '{print $6}')
+          ICONS=$(grep -E '^\./usr/share/icons/hicolor/[0-9]+x[0-9]+/apps/.+\.png$' <<< "$LIST" || true)
+          echo "=== 包内图标 ==="; echo "$ICONS"
+          SIZES=$(sed -E 's|.*hicolor/([0-9]+x[0-9]+)/apps/.*|\1|' <<< "$ICONS" | sort -u)
+          for s in 16x16 32x32 48x48 64x64 128x128 256x256 512x512; do
+            grep -qx "$s" <<< "$SIZES" || { echo "::error::缺少标准尺寸 $s"; exit 1; }
+          done
+          DESKTOP=$(dpkg-deb --fsys-tarfile "$DEB" | tar -xO --wildcards './usr/share/applications/*.desktop')
+          echo "=== .desktop ==="; echo "$DESKTOP"
+          ICON_NAME=$(sed -n 's/^Icon=//p' <<< "$DESKTOP" | head -1)
+          echo "Icon=$ICON_NAME"
+          grep -qF "/apps/${ICON_NAME}.png" <<< "$ICONS" || { echo "::error::.desktop 的 Icon=$ICON_NAME 与包内图标文件名不一致"; exit 1; }
+          echo "OK：安装后桌面环境可直接解析官方图标，无需事后手动处理"
+
       - name: 准备更新元数据（nightly/stable 双通道）
         if: steps.state.outputs.skip == 'false'
         run: |
