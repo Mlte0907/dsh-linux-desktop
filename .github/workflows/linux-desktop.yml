@@ -373,6 +373,27 @@ jobs:
         with:
           path: ${{ runner.temp }}/site
 
+      - name: 等待 Pages 工件就绪
+        if: steps.state.outputs.skip == 'false' && steps.repos.outputs.site == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # upload-artifact 与 deploy-pages 之间存在秒级最终一致性窗口：工件刚 finalize，
+          # deploy-pages 立刻查询会拿到 0 个（实测差 0.5 秒）。先轮询确认工件可见再部署。
+          for i in $(seq 1 30); do
+            N=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+              --jq '[.artifacts[] | select(.name == "github-pages")] | length')
+            echo "第 ${i} 次：github-pages 工件数 = ${N}"
+            if [ "${N}" -ge 1 ]; then
+              echo "工件已就绪，继续部署"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::github-pages 工件 5 分钟内仍未出现"
+          exit 1
+
       - name: 发布软件源站点
         if: steps.state.outputs.skip == 'false' && steps.repos.outputs.site == 'true'
         uses: actions/deploy-pages@v4
