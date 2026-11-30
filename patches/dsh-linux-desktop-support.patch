@@ -409,7 +409,7 @@ index 3478a30..40959d9 100644
        target: ['nsis'],
      },
      linux: {
-+      icon: fileURLToPath(new URL('../resources/icon.png', import.meta.url)),
++      icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
        category: 'Development',
 -      target: ['AppImage'],
 +      // electron-builder derives the Linux executable name from the scoped package name

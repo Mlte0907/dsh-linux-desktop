@@ -121,6 +121,21 @@ jobs:
           cd "${{ env.SRC_DIR }}"
           pnpm run build:official --serial
 
+      - name: 生成标准尺寸应用图标（hicolor，DeepSeek Harness 官方图标）
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          # 系统级包装安装后图标能被 freedesktop 主题正确解析，不回退占位图、不需要事后手动处理。
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick >/dev/null
+          ICONS="${{ env.SRC_DIR }}/apps/desktop/resources/icons"
+          SRC="${{ env.SRC_DIR }}/apps/desktop/resources/icon.png"
+          mkdir -p "$ICONS"
+          for s in 16 24 32 48 64 96 128 256 512; do
+            convert "$SRC" -resize ${s}x${s} "$ICONS/${s}x${s}.png"
+          done
+          echo "standard hicolor icons generated in $ICONS"; ls "$ICONS"
+
       - name: 打包 Linux 程序包（版本号与官方一致）
         if: steps.state.outputs.skip == 'false'
         env:
