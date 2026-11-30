@@ -808,3 +808,38 @@ index 0c8d9df..948a6b4 100644
      expect(() => resolveDesktopFeedArch('ia32')).toThrow(/unsupported feed architecture ia32/u)
    })
  
+
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index bc1dcf0..c6cebf5 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -312,6 +312,10 @@ export function createElectronBuilderConfig(
+     },
+     linux: {
+       icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
++      // Electron 的 WM_CLASS/app_id 来自 package.json 名称（@deepseek-ai/dsh-desktop →
++      // deepseek-ai-dsh-desktop），与默认 StartupWMClass=productName 不一致；GNOME Dock
++      // 因此无法把窗口关联到本 .desktop，显示通用齿轮图标。这里显式对齐。
++      desktop: { entry: { StartupWMClass: 'deepseek-ai-dsh-desktop' } },
+       category: 'Development',
+       // electron-builder derives the Linux executable name from the scoped package name
+       // (@deepseek-ai/dsh-desktop), which its path sanitizer rejects; pin the product name.
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index c90a110..55b1952 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1305,6 +1305,14 @@ async function main(): Promise<void> {
+     devToolsF12Shortcut,
+   ]
+   const refreshApplicationMenu = (): void => {
++    // Linux self-host packages: a native application menu renders as a foreign
++    // "应用 / Edit" row inside the window. Linux desktop apps normally have none;
++    // settings, update checks and quitting all remain available in the app UI.
++    if (process.platform === 'linux') {
++      Menu.setApplicationMenu(null)
++      tray?.relabel()
++      return
++    }
+     Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'win32'
+       ? windowsDevToolsShortcuts : [{
+         label: darwin ? app.name : currentDesktopLocale().messages.application,

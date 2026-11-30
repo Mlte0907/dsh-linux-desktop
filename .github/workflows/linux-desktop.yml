@@ -196,6 +196,9 @@ jobs:
           echo "=== .desktop ==="; echo "$DESKTOP"
           ICON_NAME=$(sed -n 's/^Icon=//p' <<< "$DESKTOP" | head -1)
           echo "Icon=$ICON_NAME"
+          grep -qF "StartupWMClass=deepseek-ai-dsh-desktop" <<< "$DESKTOP" \
+            || { echo "::error::StartupWMClass 未与 Electron 的 WM_CLASS 对齐，Dock 会显示通用齿轮图标"; exit 1; }
+          echo "OK：StartupWMClass=deepseek-ai-dsh-desktop（与窗口 WM_CLASS 一致）"
           grep -qF "/apps/${ICON_NAME}.png" <<< "$ICONS" || { echo "::error::.desktop 的 Icon=$ICON_NAME 与包内图标文件名不一致"; exit 1; }
           echo "OK：安装后桌面环境可直接解析官方图标，无需事后手动处理"
           # 应用内一键升级链路：electron-updater 读 resources/package-type 选 DebUpdater，
