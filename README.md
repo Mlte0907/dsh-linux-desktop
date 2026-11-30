@@ -29,7 +29,7 @@ sudo apt install ./deepseek-harness-<版本>-linux-amd64-unsigned.deb   # 或 su
 ```sh
 sudo apt update && sudo apt upgrade     # apt 源 / .deb
 sudo dnf upgrade                         # dnf 源 / .rpm
-# AppImage：应用内点升级
+# AppImage / deb / rpm：也可在应用内点升级（deb 走 pkexec+dpkg，rpm 走 pkexec+dnf）
 ```
 
 ## 卸载

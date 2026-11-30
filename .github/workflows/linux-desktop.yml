@@ -198,6 +198,22 @@ jobs:
           echo "Icon=$ICON_NAME"
           grep -qF "/apps/${ICON_NAME}.png" <<< "$ICONS" || { echo "::error::.desktop 的 Icon=$ICON_NAME 与包内图标文件名不一致"; exit 1; }
           echo "OK：安装后桌面环境可直接解析官方图标，无需事后手动处理"
+          # 应用内一键升级链路：electron-updater 读 resources/package-type 选 DebUpdater，
+          # 再按 app-update.yml 的 generic 更新源下载同名 .deb 并用 pkexec dpkg -i 就地升级。
+          PKG_TYPE_PATH=$(grep -E '^\./opt/.+/resources/package-type$' <<< "$LIST" | head -1)
+          UPDATE_YML_PATH=$(grep -E '^\./opt/.+/resources/app-update\.yml$' <<< "$LIST" | head -1)
+          [ -n "$PKG_TYPE_PATH" ] || { echo "::error::包内缺少 resources/package-type，应用内升级不可用"; exit 1; }
+          [ -n "$UPDATE_YML_PATH" ] || { echo "::error::包内缺少 resources/app-update.yml，应用内升级不可用"; exit 1; }
+          PKG_TYPE=$(dpkg-deb --fsys-tarfile "$DEB" | tar -xO "$PKG_TYPE_PATH")
+          UPDATE_YML=$(dpkg-deb --fsys-tarfile "$DEB" | tar -xO "$UPDATE_YML_PATH")
+          echo "=== package-type ==="; echo "$PKG_TYPE"
+          echo "=== app-update.yml ==="; echo "$UPDATE_YML"
+          [ "$PKG_TYPE" = "deb" ] || { echo "::error::package-type=$PKG_TYPE，应为 deb"; exit 1; }
+          grep -q "provider: generic" <<< "$UPDATE_YML" || { echo "::error::app-update.yml 不是 generic provider"; exit 1; }
+          grep -q "channel: nightly" <<< "$UPDATE_YML" || { echo "::error::app-update.yml 的 channel 不是 nightly"; exit 1; }
+          grep -qF "https://github.com/${{ github.repository }}/releases/latest/download" <<< "$UPDATE_YML" \
+            || { echo "::error::更新源不是本仓库 releases/latest/download"; exit 1; }
+          echo "OK：应用内一键升级链路就绪（package-type=deb + generic nightly 更新源）"
 
       - name: 准备更新元数据（nightly/stable 双通道）
         if: steps.state.outputs.skip == 'false'
