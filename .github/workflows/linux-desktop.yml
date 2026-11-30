@@ -243,6 +243,37 @@ jobs:
           if [ -n "${RUNNER_TEMP:-}" ] && [ -d "$RUNNER_TEMP/rpm-out" ]; then
             cp "$RUNNER_TEMP/rpm-out"/*.rpm . 2>/dev/null || true
           fi
+          # 应用内升级（electron-updater 的 RpmUpdater）要求元数据 files 列表里有 .rpm 条目；
+          # 第二遍 prepackaged 打包的 rpm 不会进入主元数据，这里补上（sha512 为 base64，与
+          # electron-builder 的写法一致），否则 rpm 用户点“更新”会报元数据里没有 rpm。
+          shopt -s nullglob
+          RPMS=(./*.rpm)
+          if [ ${#RPMS[@]} -gt 0 ]; then
+            RPM="${RPMS[0]}"
+            RPM_SHA=$(openssl dgst -sha512 -binary "$RPM" | base64 -w0)
+            RPM_SIZE=$(stat -c%s "$RPM")
+            for meta in nightly-linux.yml stable-linux.yml; do
+              if ! grep -qF "$(basename "$RPM")" "$meta"; then
+                python3 - "$meta" "$(basename "$RPM")" "$RPM_SHA" "$RPM_SIZE" <<'PY'
+          import sys
+          meta, name, sha, size = sys.argv[1:5]
+          lines = open(meta).read().splitlines()
+          out, done = [], False
+          for line in lines:
+              if line.startswith("path:") and not done:
+                  out += [f"  - url: {name}", f"    sha512: {sha}", f"    size: {size}"]
+                  done = True
+              out.append(line)
+          if not done:
+              out += [f"  - url: {name}", f"    sha512: {sha}", f"    size: {size}"]
+          open(meta, "w").write("\n".join(out) + "\n")
+          PY
+              fi
+              grep -qF "$(basename "$RPM")" "$meta" \
+                || { echo "::error::$meta 缺少 rpm 条目，rpm 应用内升级不可用"; exit 1; }
+            done
+            echo "已把 rpm 条目写入 nightly/stable 更新元数据"
+          fi
 
       - name: 发布到本仓库 releases（更新源 + 分发下载）
         if: steps.state.outputs.skip == 'false'
