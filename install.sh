@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # DeepSeek Harness Linux 桌面端（dsh-linux-desktop, b2 独立仓库）一键安装。
 # 用法（一行，系统级，需要管理员）：
-#   curl -fsSL https://Mlte0907.github.io/dsh-linux-desktop/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/Mlte0907/dsh-linux-desktop/master/install.sh | sudo bash
 # 本脚本只负责：加软件源 + 导入 GPG + 安装 deepseek-harness。升级后续用 apt/dnf。
 set -euo pipefail
 
