@@ -122,8 +122,16 @@ jobs:
           # sharp 0.35.5 的 Linux 预编译 libvips 在 Electron Node 模式下解码图片会 SIGSEGV
           # （electron#46323 / sharp#4522）。主进程里的 sharp 改走纯 WASM 后端，性能略降但不再崩溃。
           pnpm --filter @deepseek-ai/dsh-desktop add -D @img/sharp-wasm32@0.35.5 >/dev/null
-          SHARP_PKG=$(cd apps/desktop && node -p "require.resolve('sharp/package.json')")
-          SHARP_DIR=$(dirname "$SHARP_PKG")
+          SHARP_DIR=$(cd apps/desktop && node -e '
+            const path=require("path"), fs=require("fs");
+            let p=require.resolve("sharp");
+            while (p && path.dirname(p)!==p) {
+              const j=path.join(p,"package.json");
+              if (fs.existsSync(j) && JSON.parse(fs.readFileSync(j,"utf8")).name==="sharp") break;
+              p=path.dirname(p);
+            }
+            console.log(p);
+          ')
           python3 - "$SHARP_DIR" <<'PY'
           import sys, pathlib
           d = pathlib.Path(sys.argv[1]) / "dist"
