@@ -848,13 +848,14 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
 index c6cebf5..e9db955 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -132,7 +132,9 @@ export function createElectronBuilderConfig(
+@@ -132,7 +132,10 @@ export function createElectronBuilderConfig(
      '**/node_modules/@deepseek-ai/node-addon-system-*/**/*',
      // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
      // Both architectures ship: they form one notarized payload whose manifest staging verifies as a whole.
 -    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*']
 +    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
 +    // Electron+Linux: sharp's native libvips segfaults; the WASM fallback needs its .wasm file unpacked.
++    '**/*.wasm',
 +    '**/node_modules/@img/sharp-wasm32/**/*']
    const windowsSigner = packagesWindows && !unsigned
      ? createWindowsTokenSigner({
