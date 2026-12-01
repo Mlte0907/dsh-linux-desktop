@@ -936,3 +936,17 @@ index b2038b2..7f56a88 100644
    '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
    '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch
    '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
+
+diff --git a/apps/desktop/scripts/runtime-patch-policy.ts b/apps/desktop/scripts/runtime-patch-policy.ts
+index a56dc95..e8716ae 100644
+--- a/apps/desktop/scripts/runtime-patch-policy.ts
++++ b/apps/desktop/scripts/runtime-patch-policy.ts
+@@ -20,6 +20,8 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
+   'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
+   'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
+   'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },
++  // Electron+Linux: sharp's prebuilt libvips segfaults; the runtime Host needs the WASM fallback patch.
++  'sharp@0.35.5': { scope: 'shared', reason: 'Runtime image attachments need the Electron+Linux WASM fallback.' },
+ }
+ 
+ /** Reviewed Desktop dependency constraints, independent of patch selection. */
