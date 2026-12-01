@@ -114,6 +114,36 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
 
+      - name: 'Linux: sharp 改用 WASM 后端（绕开 Electron+glib 段错误）'
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          cd "${{ env.SRC_DIR }}"
+          # sharp 0.35.5 的 Linux 预编译 libvips 在 Electron Node 模式下解码图片会 SIGSEGV
+          # （electron#46323 / sharp#4522）。主进程里的 sharp 改走纯 WASM 后端，性能略降但不再崩溃。
+          pnpm --filter @deepseek-ai/dsh-desktop add -D @img/sharp-wasm32@0.35.5 >/dev/null
+          SHARP_PKG=$(cd apps/desktop && node -p "require.resolve('sharp/package.json')")
+          SHARP_DIR=$(dirname "$SHARP_PKG")
+          python3 - "$SHARP_DIR" <<'PY'
+          import sys, pathlib
+          d = pathlib.Path(sys.argv[1]) / "dist"
+          anchor = "let sharp;\nconst errors = [];\n"
+          add = """let sharp;
+          const errors = [];
+          // Electron+Linux: prebuilt libvips segfaults (electron#46323); prefer the WASM build.
+          if (process.versions.electron && process.platform === "linux") {
+            try { sharp = require("@img/sharp-wasm32/sharp.node"); } catch (err) { errors.push(err); }
+          }
+          """
+          for name in ("sharp.cjs", "sharp.mjs"):
+              f = d / name
+              text = f.read_text()
+              assert anchor in text, f"sharp loader anchor missing in {name}"
+              f.write_text(text.replace(anchor, add, 1))
+              print("patched", f)
+          PY
+          echo "sharp WASM fallback installed and loader patched"
+
       - name: 构建官方制品（Host + Client + Web）
         if: steps.state.outputs.skip == 'false'
         run: |
@@ -135,6 +165,8 @@ jobs:
             convert "$SRC" -resize ${s}x${s} "$ICONS/${s}x${s}.png"
           done
           echo "standard hicolor icons generated in $ICONS"; ls "$ICONS"
+          convert "$SRC" -resize 64x64 "${{ env.SRC_DIR }}/apps/desktop/resources/tray.png"
+          echo "tray icon generated from the official icon.png"
 
       - name: 打包 Linux 程序包（版本号与官方一致）
         if: steps.state.outputs.skip == 'false'
@@ -224,6 +256,28 @@ jobs:
           [ -f "$ASAR" ] || { echo "::error::缺少 linux-unpacked/resources/app.asar"; exit 1; }
           grep -aq "desktop-linux" "$ASAR" || { echo "::error::包内 bundle 未包含 desktop-linux 平台映射，Linux 检查更新仍会报错"; exit 1; }
           echo "OK：包内 bundle 已包含 Linux 更新平台映射"
+
+      - name: 校验包内 sharp 与托盘图标
+        if: steps.state.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          ART="${{ env.SRC_DIR }}/${{ env.ART_REL }}"
+          BIN="$ART/linux-unpacked/DeepSeek Harness"
+          SHARP="$ART/linux-unpacked/resources/app.asar/dsh/node_modules/sharp"
+          UN="$ART/linux-unpacked/resources/app.asar.unpacked"
+          [ -f "$BIN" ] || { echo "::error::缺少 linux-unpacked 可执行程序"; exit 1; }
+          [ -f "$ART/linux-unpacked/resources/tray.png" ] || { echo "::error::缺少托盘图标 tray.png"; exit 1; }
+          find "$UN" -path '*sharp-wasm32*' -name '*.wasm' | head -2
+          find "$UN" -path '*sharp-wasm32*' -name '*.wasm' | grep -q . || { echo "::error::sharp WASM 二进制未打进包"; exit 1; }
+          # 1x1 PNG，用 Electron 的 Node 模式真正解码一次（原来在这里会 SIGSEGV/139）
+          PNG=iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==
+          ELECTRON_RUN_AS_NODE=1 "$BIN" -e '
+            const sharp = require(process.argv[1]);
+            sharp(Buffer.from(process.argv[2], "base64")).metadata()
+              .then(m => { console.log("SHARP_OK", m.format, m.width + "x" + m.height) })
+              .catch(e => { console.error(e); process.exit(1) });
+          ' "$SHARP" "$PNG"
+          echo "OK：包内 sharp 在 Electron+Linux 下解码正常；托盘图标就绪"
 
       - name: 准备更新元数据（nightly/stable 双通道）
         if: steps.state.outputs.skip == 'false'

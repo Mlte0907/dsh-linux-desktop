@@ -843,3 +843,46 @@ index c90a110..55b1952 100644
      Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'win32'
        ? windowsDevToolsShortcuts : [{
          label: darwin ? app.name : currentDesktopLocale().messages.application,
+
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index c6cebf5..e9db955 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -132,7 +132,9 @@ export function createElectronBuilderConfig(
+     '**/node_modules/@deepseek-ai/node-addon-system-*/**/*',
+     // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
+     // Both architectures ship: they form one notarized payload whose manifest staging verifies as a whole.
+-    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*']
++    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
++    // Electron+Linux: sharp's native libvips segfaults; the WASM fallback needs its .wasm file unpacked.
++    '**/node_modules/@img/sharp-wasm32/**/*']
+   const windowsSigner = packagesWindows && !unsigned
+     ? createWindowsTokenSigner({
+         certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
+@@ -220,6 +222,8 @@ export function createElectronBuilderConfig(
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      // Linux self-host build: tray icon generated from the official desktop icon in CI.
++      ...(packagesLinux ? [{ from: fileURLToPath(new URL('../resources/tray.png', import.meta.url)), to: 'tray.png' }] : []),
+     ],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 55b1952..e2185fe 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1321,8 +1321,11 @@ async function main(): Promise<void> {
+     tray?.relabel()
+   }
+   refreshApplicationMenu()
+-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
+-  if (process.platform === 'win32') {
++  // Linux self-host build: closing the window already hides it to the tray; give it a tray icon.
++  const trayIconPath = process.platform === 'linux'
++    ? join(process.resourcesPath, 'tray.png')
++    : development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
++  if (process.platform === 'win32' || process.platform === 'linux') {
+     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+     try {
+       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
