@@ -114,43 +114,15 @@ jobs:
           corepack enable
           pnpm install --frozen-lockfile
 
-      - name: 'Linux: sharp 改用 WASM 后端（绕开 Electron+glib 段错误）'
+      - name: 'Linux: 安装 sharp WASM 后端依赖'
         if: steps.state.outputs.skip == 'false'
         run: |
           set -euo pipefail
           cd "${{ env.SRC_DIR }}"
-          # sharp 0.35.5 的 Linux 预编译 libvips 在 Electron Node 模式下解码图片会 SIGSEGV
-          # （electron#46323 / sharp#4522）。主进程里的 sharp 改走纯 WASM 后端，性能略降但不再崩溃。
+          # sharp 的 WASM 后端切换由 pnpm patch（patches/sharp@0.35.5.patch）在所有安装点统一生效；
+          # 这里只把 WASM 包作为生产依赖装进 apps/desktop，供运行时打包带上。
           pnpm --filter @deepseek-ai/dsh-desktop add @img/sharp-wasm32@0.35.5 >/dev/null
-          SHARP_DIR=$(cd apps/desktop && node -e '
-            const path=require("path"), fs=require("fs");
-            let p=require.resolve("sharp");
-            while (p && path.dirname(p)!==p) {
-              const j=path.join(p,"package.json");
-              if (fs.existsSync(j) && JSON.parse(fs.readFileSync(j,"utf8")).name==="sharp") break;
-              p=path.dirname(p);
-            }
-            console.log(p);
-          ')
-          python3 - "$SHARP_DIR" <<'PY'
-          import sys, pathlib
-          d = pathlib.Path(sys.argv[1]) / "dist"
-          anchor = "let sharp;\nconst errors = [];\n"
-          add = """let sharp;
-          const errors = [];
-          // Electron+Linux: prebuilt libvips segfaults (electron#46323); prefer the WASM build.
-          if (process.versions.electron && process.platform === "linux") {
-            try { sharp = require("@img/sharp-wasm32/sharp.node"); } catch (err) { errors.push(err); }
-          }
-          """
-          for name in ("sharp.cjs", "sharp.mjs"):
-              f = d / name
-              text = f.read_text()
-              assert anchor in text, f"sharp loader anchor missing in {name}"
-              f.write_text(text.replace(anchor, add, 1))
-              print("patched", f)
-          PY
-          echo "sharp WASM fallback installed and loader patched"
+          echo "sharp WASM production dependency installed"
 
       - name: 构建官方制品（Host + Client + Web）
         if: steps.state.outputs.skip == 'false'
