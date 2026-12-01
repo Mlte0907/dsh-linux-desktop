@@ -271,7 +271,7 @@ jobs:
           set -euo pipefail
           ART="${{ env.SRC_DIR }}/${{ env.ART_REL }}"
           BIN="$ART/linux-unpacked/DeepSeek Harness"
-          SHARP="$ART/linux-unpacked/resources/app.asar/dsh/node_modules/sharp"
+          SHARP="$(pwd)/$ART/linux-unpacked/resources/app.asar/dsh/node_modules/sharp"
           UN="$ART/linux-unpacked/resources/app.asar.unpacked"
           [ -f "$BIN" ] || { echo "::error::缺少 linux-unpacked 可执行程序"; exit 1; }
           [ -f "$ART/linux-unpacked/resources/tray.png" ] || { echo "::error::缺少托盘图标 tray.png"; exit 1; }
