@@ -121,7 +121,7 @@ jobs:
           cd "${{ env.SRC_DIR }}"
           # sharp 0.35.5 的 Linux 预编译 libvips 在 Electron Node 模式下解码图片会 SIGSEGV
           # （electron#46323 / sharp#4522）。主进程里的 sharp 改走纯 WASM 后端，性能略降但不再崩溃。
-          pnpm --filter @deepseek-ai/dsh-desktop add -D @img/sharp-wasm32@0.35.5 >/dev/null
+          pnpm --filter @deepseek-ai/dsh-desktop add @img/sharp-wasm32@0.35.5 >/dev/null
           SHARP_DIR=$(cd apps/desktop && node -e '
             const path=require("path"), fs=require("fs");
             let p=require.resolve("sharp");
@@ -275,6 +275,7 @@ jobs:
           UN="$ART/linux-unpacked/resources/app.asar.unpacked"
           [ -f "$BIN" ] || { echo "::error::缺少 linux-unpacked 可执行程序"; exit 1; }
           [ -f "$ART/linux-unpacked/resources/tray.png" ] || { echo "::error::缺少托盘图标 tray.png"; exit 1; }
+          echo "=== @img 解包内容 ==="; find "$UN" -path '*@img*' -type f | head -10
           find "$UN" -path '*sharp-wasm32*' -name '*.wasm' | head -2
           find "$UN" -path '*sharp-wasm32*' -name '*.wasm' | grep -q . || { echo "::error::sharp WASM 二进制未打进包"; exit 1; }
           # 1x1 PNG，用 Electron 的 Node 模式真正解码一次（原来在这里会 SIGSEGV/139）
