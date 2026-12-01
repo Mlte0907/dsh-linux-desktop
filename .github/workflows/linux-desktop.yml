@@ -112,7 +112,8 @@ jobs:
           # 独立本仓库本身没有 package.json/packageManager，否则会下 pnpm 最新版并 ERR_PNPM_BAD_PM_VERSION。
           cd "${{ env.SRC_DIR }}"
           corepack enable
-          pnpm install --frozen-lockfile
+          # 补丁新增了 sharp 的 pnpm patch，锁文件里的 patchedDependencies 需随安装更新。
+          pnpm install --no-frozen-lockfile
 
       - name: 'Linux: 安装 sharp WASM 后端依赖'
         if: steps.state.outputs.skip == 'false'
