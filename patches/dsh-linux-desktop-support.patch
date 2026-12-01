@@ -950,3 +950,103 @@ index a56dc95..e8716ae 100644
  }
  
  /** Reviewed Desktop dependency constraints, independent of patch selection. */
+
+diff --git a/apps/desktop/src/keyboard.ts b/apps/desktop/src/keyboard.ts
+index b0fc785..95a757b 100644
+--- a/apps/desktop/src/keyboard.ts
++++ b/apps/desktop/src/keyboard.ts
+@@ -27,6 +27,8 @@ export function installDesktopShortcuts(
+    * @param modifiers - edit modifiers.
+    */
+   sendEditingKey(keyCode: string, modifiers: Array<'control'>): void
++  /** Send a registered command to the product window from a native menu (e.g. tray). */
++  sendMenuCommand(commandId: string, focusWindow?: () => void): void
+   attach(window: BrowserWindow): void
+   /**
+    * Intercept an approved browser guest's keys until its lease ends.
+@@ -268,6 +270,16 @@ export function installDesktopShortcuts(
+         click: sendMenuClose,
+       }] }
+     },
++    sendMenuCommand(commandId, focusWindow) {
++      if (revision === undefined) return
++      const current = getWindow()
++      if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
++      focusWindow?.()
++      const window = getWindow()
++      if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
++        || overlayInput(window).blocked) return
++      window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
++    },
+     settingsMenuItem(label, available = true, focusWindow) {
+       const accelerator = menuAccelerator(settingsBinding)
+       return {
+@@ -277,15 +289,7 @@ export function installDesktopShortcuts(
+         ...accelerator === undefined ? {} : { accelerator },
+         click: () => {
+           if (!available || !settingsEnabled || revision === undefined || recording) return
+-          const current = getWindow()
+-          if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
+-          focusWindow?.()
+-          const window = getWindow()
+-          if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
+-            || overlayInput(window).blocked) return
+-          window.webContents.send(DESKTOP_IPC.shortcutsInput, {
+-            kind: 'menu', commandId: 'settings.open', revision,
+-          })
++          sendMenuCommand('settings.open', focusWindow)
+         },
+       }
+     },
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index e2185fe..61bb48a 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1329,6 +1329,13 @@ async function main(): Promise<void> {
+     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+     try {
+       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
++        extraItems: () => [
++          { label: locale.id === 'zh-CN' ? '新会话' : 'New Session',
++            click: () => { shortcuts.sendMenuCommand('session.new', focusPrimaryWindow) } },
++          { label: currentDesktopLocale().messages.settingsMenu,
++            click: () => { shortcuts.sendMenuCommand('settings.open', focusPrimaryWindow) } },
++          { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
++        ],
+         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() } })
+     } catch (error) { console.warn('desktop tray: unavailable', error) }
+   }
+diff --git a/apps/desktop/src/tray.ts b/apps/desktop/src/tray.ts
+index b2ce416..ff34da4 100644
+--- a/apps/desktop/src/tray.ts
++++ b/apps/desktop/src/tray.ts
+@@ -1,6 +1,6 @@
+ /** Windows system tray: the always-present way back to a hidden window and the explicit quit entry. */
+ 
+-import { Menu, nativeImage, Tray } from 'electron'
++import { Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
+ import type { DesktopLocale } from './locale.ts'
+ 
+ /** Main-process actions the tray triggers; both run the same paths as the window and application menu. */
+@@ -12,6 +12,8 @@ export interface DesktopTrayOptions {
+   readonly open: () => void
+   /** Request quit through the same confirmation as every other quit entry. */
+   readonly quit: () => void
++  /** Extra platform-specific menu entries, inserted above Quit. */
++  readonly extraItems?: () => MenuItemConstructorOptions[]
+ }
+ 
+ /** Tray icon present for the whole run, not only while the window is hidden. */
+@@ -32,9 +34,12 @@ export class DesktopTray {
+     if (tray === undefined) return
+     const { messages } = this.options.locale()
+     tray.setToolTip(messages.aboutProduct)
++    const extra = this.options.extraItems?.() ?? []
+     tray.setContextMenu(Menu.buildFromTemplate([
+       { label: messages.openApplication, click: () => { this.options.open() } },
+       { type: 'separator' },
++      ...extra,
++      ...(extra.length > 0 ? [{ type: 'separator' as const }] : []),
+       { label: messages.quitApplication, click: () => { this.options.quit() } },
+     ]))
+   }
