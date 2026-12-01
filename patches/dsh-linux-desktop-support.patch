@@ -1050,3 +1050,43 @@ index b2ce416..ff34da4 100644
        { label: messages.quitApplication, click: () => { this.options.quit() } },
      ]))
    }
+
+diff --git a/apps/desktop/src/keyboard.ts b/apps/desktop/src/keyboard.ts
+index 95a757b..aed34ed 100644
+--- a/apps/desktop/src/keyboard.ts
++++ b/apps/desktop/src/keyboard.ts
+@@ -244,6 +244,16 @@ export function installDesktopShortcuts(
+     return dispose
+   }
+ 
++  const sendMenuCommand = (commandId: string, focusWindow?: () => void): void => {
++    if (revision === undefined) return
++    const current = getWindow()
++    if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
++    focusWindow?.()
++    const window = getWindow()
++    if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
++      || overlayInput(window).blocked) return
++    window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
++  }
+   return {
+     sendEditingKey(keyCode, modifiers) {
+       const window = getWindow()
+@@ -270,16 +280,7 @@ export function installDesktopShortcuts(
+         click: sendMenuClose,
+       }] }
+     },
+-    sendMenuCommand(commandId, focusWindow) {
+-      if (revision === undefined) return
+-      const current = getWindow()
+-      if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
+-      focusWindow?.()
+-      const window = getWindow()
+-      if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
+-        || overlayInput(window).blocked) return
+-      window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
+-    },
++    sendMenuCommand,
+     settingsMenuItem(label, available = true, focusWindow) {
+       const accelerator = menuAccelerator(settingsBinding)
+       return {
