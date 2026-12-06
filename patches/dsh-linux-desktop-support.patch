@@ -1,5 +1,5 @@
 diff --git a/apps/desktop/cli/dsh b/apps/desktop/cli/dsh
-index ee657a3..c705b6d 100644
+index ee657a3d..c705b6d9 100644
 --- a/apps/desktop/cli/dsh
 +++ b/apps/desktop/cli/dsh
 @@ -11,4 +11,11 @@ while [ -L "$launcher" ]; do
@@ -16,18 +16,10 @@ index ee657a3..c705b6d 100644
 +fi
 +ELECTRON_RUN_AS_NODE=1 exec "$dsh_bin" --expose-internals "$resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib/cli.js" "$@"
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index ef7d6e2..d0d430d 100644
+index 3243c5cc..0f4030da 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -4,6 +4,7 @@
-   "version": "0.2.3-alpha.3",
-   "private": true,
-   "license": "MIT",
-+  "homepage": "https://github.com/deepseek-ai/deepseek-harness",
-   "author": {
-     "name": "Hangzhou DeepSeek Artificial Intelligence Co., Ltd."
-   },
-@@ -40,6 +41,9 @@
+@@ -40,6 +40,9 @@
      "package:win:x64": "tsx scripts/package-target.ts win-x64",
      "package:win:x64:unsigned": "tsx scripts/package-target.ts win-x64 --unsigned",
      "package:win:x64:dir": "tsx scripts/package-target.ts win-x64 --dir",
@@ -38,7 +30,7 @@ index ef7d6e2..d0d430d 100644
      "upload:mac:x64": "tsx scripts/upload-target.ts mac-x64",
      "upload:win:x64": "tsx scripts/upload-target.ts win-x64",
 diff --git a/apps/desktop/scripts/desktop-build-paths.d.mts b/apps/desktop/scripts/desktop-build-paths.d.mts
-index aaf7159..17f9264 100644
+index aaf7159d..17f92643 100644
 --- a/apps/desktop/scripts/desktop-build-paths.d.mts
 +++ b/apps/desktop/scripts/desktop-build-paths.d.mts
 @@ -1,5 +1,3 @@
@@ -96,7 +88,7 @@ index aaf7159..17f9264 100644
  /**
   * Resolve the paths owned by the target selected in a packaging environment.
 diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
-index edfd9cd..86077ed 100644
+index edfd9cdf..86077edc 100644
 --- a/apps/desktop/scripts/desktop-build-paths.mjs
 +++ b/apps/desktop/scripts/desktop-build-paths.mjs
 @@ -4,14 +4,14 @@ import { isAbsolute, join, resolve } from 'node:path'
@@ -154,7 +146,7 @@ index edfd9cd..86077ed 100644
    return targets[target]
  }
 diff --git a/apps/desktop/scripts/desktop-edgeone.ts b/apps/desktop/scripts/desktop-edgeone.ts
-index f1f1875..ee84f39 100644
+index f1f1875f..ee84f391 100644
 --- a/apps/desktop/scripts/desktop-edgeone.ts
 +++ b/apps/desktop/scripts/desktop-edgeone.ts
 @@ -20,6 +20,7 @@ export type DesktopPurgeClient = Pick<InstanceType<typeof teo.v20220901.Client>,
@@ -166,7 +158,7 @@ index f1f1875..ee84f39 100644
    const { platform, arch } = desktopTargetPlatform(target)
    const update = resolveDesktopUploadConfig(env, platform, arch)
 diff --git a/apps/desktop/scripts/desktop-package-environment.d.mts b/apps/desktop/scripts/desktop-package-environment.d.mts
-index ec9da72..12b64c1 100644
+index ec9da721..12b64c1a 100644
 --- a/apps/desktop/scripts/desktop-package-environment.d.mts
 +++ b/apps/desktop/scripts/desktop-package-environment.d.mts
 @@ -7,6 +7,15 @@
@@ -194,7 +186,7 @@ index ec9da72..12b64c1 100644
    options?: { unsigned?: boolean, prepareOnly?: boolean, skipNotarization?: boolean },
  ): void
 diff --git a/apps/desktop/scripts/desktop-package-environment.mjs b/apps/desktop/scripts/desktop-package-environment.mjs
-index d301ac4..0bfca34 100644
+index d301ac4b..0bfca34b 100644
 --- a/apps/desktop/scripts/desktop-package-environment.mjs
 +++ b/apps/desktop/scripts/desktop-package-environment.mjs
 @@ -33,6 +33,21 @@ export function localMacOSPackageEnvironment(environment = process.env) {
@@ -243,7 +235,7 @@ index d301ac4..0bfca34 100644
    if (target.platform === 'darwin') resolveMacOSPackageSettings(environment)
    else resolveWindowsPackageSettings(environment)
 diff --git a/apps/desktop/scripts/desktop-toolchain-preflight.ts b/apps/desktop/scripts/desktop-toolchain-preflight.ts
-index da0f06a..176f919 100644
+index da0f06a8..176f9198 100644
 --- a/apps/desktop/scripts/desktop-toolchain-preflight.ts
 +++ b/apps/desktop/scripts/desktop-toolchain-preflight.ts
 @@ -85,7 +85,7 @@ async function probeWindowsInstallerToolchain(environment: NodeJS.ProcessEnv): P
@@ -265,7 +257,7 @@ index da0f06a..176f919 100644
  ): Promise<void> {
    const failures = await probeDesktopToolchain(platform, environment)
 diff --git a/apps/desktop/scripts/desktop-upload-plan.ts b/apps/desktop/scripts/desktop-upload-plan.ts
-index 00e5920..920d1c2 100644
+index e98ed1d4..69e590f1 100644
 --- a/apps/desktop/scripts/desktop-upload-plan.ts
 +++ b/apps/desktop/scripts/desktop-upload-plan.ts
 @@ -24,11 +24,11 @@ const TARGETS = {
@@ -295,7 +287,7 @@ index 00e5920..920d1c2 100644
    if (target === undefined) {
      throw new Error(`desktop upload: unsupported target ${String(targetName)}`)
 diff --git a/apps/desktop/scripts/dev.ts b/apps/desktop/scripts/dev.ts
-index 78af293..ce493d5 100644
+index 78af2937..ce493d52 100644
 --- a/apps/desktop/scripts/dev.ts
 +++ b/apps/desktop/scripts/dev.ts
 @@ -132,13 +132,17 @@ async function main(): Promise<void> {
@@ -318,7 +310,7 @@ index 78af293..ce493d5 100644
    await preparePrimaryRuntime()
    await launchElectron()
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index 3478a30..40959d9 100644
+index 3d820102..16d50740 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
 @@ -39,6 +39,51 @@ import {
@@ -385,16 +377,19 @@ index 3478a30..40959d9 100644
    if (resolvedPlatform === 'win32') installWindowsDirectoryInstaller()
    const macOSSigning = packagesMacOS && !unsigned ? resolveMacOSSigningEnvironment(env) : undefined
    if (packagesMacOS && !unsigned && !skipNotarization) resolveMacOSNotarizationEnvironment(env)
-@@ -80,6 +128,8 @@ export function createElectronBuilderConfig(
-   const receiverBase = `lib/native/${resolvedPlatform}-${resolvedArch}/frame-forwarding`
-   const unpack = [`${receiverBase}.json`, '**/*.{node,dylib,dll,so,exe}', '**/*.so.*', '**/spawn-helper', '**/@vscode/ripgrep-*/bin/rg',
-     `**/node_modules/@deepseek-ai/libreoffice-kit-${resolvedPlatform}-${resolvedArch}/**/*`,
-+    // The Linux sandbox launcher is a static executable the harness spawns directly.
-+    '**/node_modules/@deepseek-ai/node-addon-system-*/**/*',
-     // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
-     // Both architectures ship: they form one notarized payload whose manifest staging verifies as a whole.
-     '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*']
-@@ -102,7 +152,9 @@ export function createElectronBuilderConfig(
+@@ -85,7 +133,10 @@ export function createElectronBuilderConfig(
+     '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
+     // Windows starts the Computer Use helper from its publish directory, where the executable reads the
+     // configuration files beside it from disk. ASAR entries are invisible to that process.
+-    '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*']
++    '**/node_modules/@deepseek-ai/dsh-cua-windows/native/bin/**/*',
++    // Electron+Linux: sharp's native libvips segfaults; the WASM fallback needs its .wasm file unpacked.
++    '**/*.wasm',
++    '**/node_modules/@img/sharp-wasm32/**/*']
+   const windowsSigner = packagesWindows && !unsigned
+     ? createWindowsTokenSigner({
+         certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
+@@ -105,7 +156,9 @@ export function createElectronBuilderConfig(
    if (windowsSigner !== undefined) {
      installWindowsNsisBootstrapSigner({ sign: windowsSigner })
    }
@@ -405,11 +400,24 @@ index 3478a30..40959d9 100644
    if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
    // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
    // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
-@@ -259,8 +311,16 @@ export function createElectronBuilderConfig(
+@@ -171,6 +224,8 @@ export function createElectronBuilderConfig(
+       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
+       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
+       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
++      // Linux self-host build: tray icon generated from the official desktop icon in CI.
++      ...(packagesLinux ? [{ from: fileURLToPath(new URL('../resources/tray.png', import.meta.url)), to: 'tray.png' }] : []),
+     ],
+     mac: {
+       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
+@@ -262,8 +317,20 @@ export function createElectronBuilderConfig(
        target: ['nsis'],
      },
      linux: {
 +      icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
++      // Electron 的 WM_CLASS/app_id 来自 package.json 名称（@deepseek-ai/dsh-desktop →
++      // deepseek-ai-dsh-desktop），与默认 StartupWMClass=productName 不一致；GNOME Dock
++      // 因此无法把窗口关联到本 .desktop，显示通用齿轮图标。这里显式对齐。
++      desktop: { entry: { StartupWMClass: 'deepseek-ai-dsh-desktop' } },
        category: 'Development',
 -      target: ['AppImage'],
 +      // electron-builder derives the Linux executable name from the scoped package name
@@ -424,7 +432,7 @@ index 3478a30..40959d9 100644
      nsis: {
        uninstallDisplayName: '${productName}',
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index b0a8e7f..f0fd599 100644
+index 1dffd14e..5631a321 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
 @@ -10,7 +10,7 @@ import {
@@ -579,7 +587,7 @@ index b0a8e7f..f0fd599 100644
    if (target.platform === 'darwin' || target.platform === 'win32') await execute(['run', 'build:native', '--arch', target.arch], buildEnv)
    let preparationFailure: { error: unknown } | undefined
    const executePreparation = async (args: readonly string[], env: NodeJS.ProcessEnv, cwd?: string): Promise<void> => {
-@@ -488,7 +530,10 @@ export async function packageTarget(
+@@ -501,7 +543,10 @@ export async function packageTarget(
    }
    const pack = async (): Promise<void> => {
      await executePreparation([
@@ -592,7 +600,7 @@ index b0a8e7f..f0fd599 100644
          : ['run', 'release:pack', '--family', 'dsh']),
        '--out', buildPaths.packedDsh, ...packArguments,
 diff --git a/apps/desktop/scripts/prepare-cli.ts b/apps/desktop/scripts/prepare-cli.ts
-index d2b9e14..ad60996 100644
+index d2b9e142..ad60996b 100644
 --- a/apps/desktop/scripts/prepare-cli.ts
 +++ b/apps/desktop/scripts/prepare-cli.ts
 @@ -8,10 +8,10 @@ import { join } from 'node:path'
@@ -609,10 +617,10 @@ index d2b9e14..ad60996 100644
 +  if (platform !== 'win32') chmodSync(command, 0o755)
  }
 diff --git a/apps/desktop/scripts/prepare-dsh.ts b/apps/desktop/scripts/prepare-dsh.ts
-index be3c108..a864dba 100644
+index 5f408333..8d28c494 100644
 --- a/apps/desktop/scripts/prepare-dsh.ts
 +++ b/apps/desktop/scripts/prepare-dsh.ts
-@@ -45,7 +45,10 @@ const STORE_ROOT = BUILD_PATHS.pnpmStore
+@@ -46,7 +46,10 @@ const STORE_ROOT = BUILD_PATHS.pnpmStore
  const RUNTIME_ROOT = BUILD_PATHS.runtime
  const PNPM_BUILD_STATE = BUILD_PATHS.dshPnpm
  const PACKAGE_SET_ROOT = BUILD_PATHS.packageSet
@@ -625,7 +633,7 @@ index be3c108..a864dba 100644
  
  function manifestVersion(path: string, subject: string): string {
 diff --git a/apps/desktop/scripts/prepare-runtime.ts b/apps/desktop/scripts/prepare-runtime.ts
-index 4e33853..da613d2 100644
+index 4e338532..da613d26 100644
 --- a/apps/desktop/scripts/prepare-runtime.ts
 +++ b/apps/desktop/scripts/prepare-runtime.ts
 @@ -27,7 +27,9 @@ async function prepareElectron({ platform, arch }: DesktopTarget): Promise<strin
@@ -640,7 +648,7 @@ index 4e33853..da613d2 100644
      encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
    }).trim()
 diff --git a/apps/desktop/scripts/retain-desktop-ci.ts b/apps/desktop/scripts/retain-desktop-ci.ts
-index d26e6a0..278f7ef 100644
+index d26e6a06..278f7ef0 100644
 --- a/apps/desktop/scripts/retain-desktop-ci.ts
 +++ b/apps/desktop/scripts/retain-desktop-ci.ts
 @@ -1,7 +1,7 @@
@@ -686,8 +694,21 @@ index d26e6a0..278f7ef 100644
    const runnerLabel = resolveDesktopRetentionRunner(env)
    const windows = target === 'win-x64'
    const platform = windows ? 'win32' : 'darwin'
+diff --git a/apps/desktop/scripts/runtime-patch-policy.ts b/apps/desktop/scripts/runtime-patch-policy.ts
+index 7decab22..d2311e2a 100644
+--- a/apps/desktop/scripts/runtime-patch-policy.ts
++++ b/apps/desktop/scripts/runtime-patch-policy.ts
+@@ -20,6 +20,8 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
+   'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
+   'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
+   'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },
++  // Electron+Linux: sharp's prebuilt libvips segfaults; the runtime Host needs the WASM fallback patch.
++  'sharp@0.35.5': { scope: 'shared', reason: 'Runtime image attachments need the Electron+Linux WASM fallback.' },
+ }
+ 
+ /** Reviewed Desktop dependency constraints, independent of patch selection. */
 diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
-index 6c3c12c..8c03c47 100644
+index 6c3c12c8..8c03c476 100644
 --- a/apps/desktop/scripts/smoke-packaged-runtime.ts
 +++ b/apps/desktop/scripts/smoke-packaged-runtime.ts
 @@ -10,12 +10,19 @@ import { resolveDesktopPackageTarget } from './package-target.ts'
@@ -715,7 +736,7 @@ index 6c3c12c..8c03c47 100644
    resolveDesktopPackageTarget(target))
  if (windows && !values.unsigned) await verifyWindowsCode(application)
 diff --git a/apps/desktop/scripts/upload-target.ts b/apps/desktop/scripts/upload-target.ts
-index 831d809..a636025 100644
+index 831d8096..a6360256 100644
 --- a/apps/desktop/scripts/upload-target.ts
 +++ b/apps/desktop/scripts/upload-target.ts
 @@ -14,11 +14,13 @@ import { DesktopPurgeError, purgeDesktopInstaller, resolveDesktopPurgeConfig } f
@@ -734,8 +755,162 @@ index 831d809..a636025 100644
  }
  
  /** Invalid command arguments or release configuration, reported before network writes. */
+diff --git a/apps/desktop/src/keyboard.ts b/apps/desktop/src/keyboard.ts
+index b0fc7850..aed34ed2 100644
+--- a/apps/desktop/src/keyboard.ts
++++ b/apps/desktop/src/keyboard.ts
+@@ -27,6 +27,8 @@ export function installDesktopShortcuts(
+    * @param modifiers - edit modifiers.
+    */
+   sendEditingKey(keyCode: string, modifiers: Array<'control'>): void
++  /** Send a registered command to the product window from a native menu (e.g. tray). */
++  sendMenuCommand(commandId: string, focusWindow?: () => void): void
+   attach(window: BrowserWindow): void
+   /**
+    * Intercept an approved browser guest's keys until its lease ends.
+@@ -242,6 +244,16 @@ export function installDesktopShortcuts(
+     return dispose
+   }
+ 
++  const sendMenuCommand = (commandId: string, focusWindow?: () => void): void => {
++    if (revision === undefined) return
++    const current = getWindow()
++    if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
++    focusWindow?.()
++    const window = getWindow()
++    if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
++      || overlayInput(window).blocked) return
++    window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
++  }
+   return {
+     sendEditingKey(keyCode, modifiers) {
+       const window = getWindow()
+@@ -268,6 +280,7 @@ export function installDesktopShortcuts(
+         click: sendMenuClose,
+       }] }
+     },
++    sendMenuCommand,
+     settingsMenuItem(label, available = true, focusWindow) {
+       const accelerator = menuAccelerator(settingsBinding)
+       return {
+@@ -277,15 +290,7 @@ export function installDesktopShortcuts(
+         ...accelerator === undefined ? {} : { accelerator },
+         click: () => {
+           if (!available || !settingsEnabled || revision === undefined || recording) return
+-          const current = getWindow()
+-          if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
+-          focusWindow?.()
+-          const window = getWindow()
+-          if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
+-            || overlayInput(window).blocked) return
+-          window.webContents.send(DESKTOP_IPC.shortcutsInput, {
+-            kind: 'menu', commandId: 'settings.open', revision,
+-          })
++          sendMenuCommand('settings.open', focusWindow)
+         },
+       }
+     },
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 8453e33d..ceb7b462 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -1321,6 +1321,14 @@ async function main(): Promise<void> {
+     devToolsF12Shortcut,
+   ]
+   const refreshApplicationMenu = (): void => {
++    // Linux self-host packages: a native application menu renders as a foreign
++    // "应用 / Edit" row inside the window. Linux desktop apps normally have none;
++    // settings, update checks and quitting all remain available in the app UI.
++    if (process.platform === 'linux') {
++      Menu.setApplicationMenu(null)
++      tray?.relabel()
++      return
++    }
+     Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'win32'
+       ? windowsDevToolsShortcuts : [{
+         label: darwin ? app.name : currentDesktopLocale().messages.application,
+@@ -1329,11 +1337,21 @@ async function main(): Promise<void> {
+     tray?.relabel()
+   }
+   refreshApplicationMenu()
+-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
+-  if (process.platform === 'win32') {
++  // Linux self-host build: closing the window already hides it to the tray; give it a tray icon.
++  const trayIconPath = process.platform === 'linux'
++    ? join(process.resourcesPath, 'tray.png')
++    : development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
++  if (process.platform === 'win32' || process.platform === 'linux') {
+     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+     try {
+       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
++        extraItems: () => [
++          { label: locale.id === 'zh-CN' ? '新会话' : 'New Session',
++            click: () => { shortcuts.sendMenuCommand('session.new', focusPrimaryWindow) } },
++          { label: currentDesktopLocale().messages.settingsMenu,
++            click: () => { shortcuts.sendMenuCommand('settings.open', focusPrimaryWindow) } },
++          { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
++        ],
+         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() } })
+     } catch (error) { console.warn('desktop tray: unavailable', error) }
+   }
+diff --git a/apps/desktop/src/tray.ts b/apps/desktop/src/tray.ts
+index b2ce416b..ff34da44 100644
+--- a/apps/desktop/src/tray.ts
++++ b/apps/desktop/src/tray.ts
+@@ -1,6 +1,6 @@
+ /** Windows system tray: the always-present way back to a hidden window and the explicit quit entry. */
+ 
+-import { Menu, nativeImage, Tray } from 'electron'
++import { Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
+ import type { DesktopLocale } from './locale.ts'
+ 
+ /** Main-process actions the tray triggers; both run the same paths as the window and application menu. */
+@@ -12,6 +12,8 @@ export interface DesktopTrayOptions {
+   readonly open: () => void
+   /** Request quit through the same confirmation as every other quit entry. */
+   readonly quit: () => void
++  /** Extra platform-specific menu entries, inserted above Quit. */
++  readonly extraItems?: () => MenuItemConstructorOptions[]
+ }
+ 
+ /** Tray icon present for the whole run, not only while the window is hidden. */
+@@ -32,9 +34,12 @@ export class DesktopTray {
+     if (tray === undefined) return
+     const { messages } = this.options.locale()
+     tray.setToolTip(messages.aboutProduct)
++    const extra = this.options.extraItems?.() ?? []
+     tray.setContextMenu(Menu.buildFromTemplate([
+       { label: messages.openApplication, click: () => { this.options.open() } },
+       { type: 'separator' },
++      ...extra,
++      ...(extra.length > 0 ? [{ type: 'separator' as const }] : []),
+       { label: messages.quitApplication, click: () => { this.options.quit() } },
+     ]))
+   }
+diff --git a/apps/desktop/src/updates/electron-updater/provider.ts b/apps/desktop/src/updates/electron-updater/provider.ts
+index 0e8f37a3..9e319c4a 100644
+--- a/apps/desktop/src/updates/electron-updater/provider.ts
++++ b/apps/desktop/src/updates/electron-updater/provider.ts
+@@ -10,7 +10,7 @@ import type { DesktopUpdateConfigVersion } from '../../update-settings.ts'
+ /** Nightly unlock eligibility: `default` before unlock, `explicit` afterward, regardless of selected channel. */
+ export type DesktopChannelSource = 'default' | 'explicit'
+ /** Platform identifier sent on feed metadata requests, matching Platform client headers. */
+-export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win'
++export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win' | 'desktop-linux'
+ /** CPU architecture identifier sent on feed metadata requests. */
+ export type DesktopFeedArch = 'arm64' | 'x64'
+ /** Generic server options consumed by electron-updater's GenericProvider. */
+@@ -46,6 +46,8 @@ type DesktopProviderUpdater = {
+ export function resolveDesktopFeedPlatform(platform: NodeJS.Platform = process.platform): DesktopFeedPlatform {
+   if (platform === 'darwin') return 'desktop-mac'
+   if (platform === 'win32') return 'desktop-win'
++  // Linux self-host builds use the same generic feed; the header is informational and ignored by static hosts.
++  if (platform === 'linux') return 'desktop-linux'
+   throw new Error(`desktop update: unsupported feed platform ${platform}`)
+ }
+ 
 diff --git a/apps/desktop/tests/fixtures/runtime-payload-smoke.mjs b/apps/desktop/tests/fixtures/runtime-payload-smoke.mjs
-index 3cda38c..ac7eb7a 100644
+index 3cda38c6..ac7eb7a5 100644
 --- a/apps/desktop/tests/fixtures/runtime-payload-smoke.mjs
 +++ b/apps/desktop/tests/fixtures/runtime-payload-smoke.mjs
 @@ -109,9 +109,13 @@ function checkKoffi() {
@@ -769,31 +944,8 @@ index 3cda38c..ac7eb7a 100644
    console.error('runtime payload: html')
    checkHtml()
    console.error('runtime payload: pty')
-
-diff --git a/apps/desktop/src/updates/electron-updater/provider.ts b/apps/desktop/src/updates/electron-updater/provider.ts
-index 13070f8..ea70d4b 100644
---- a/apps/desktop/src/updates/electron-updater/provider.ts
-+++ b/apps/desktop/src/updates/electron-updater/provider.ts
-@@ -10,7 +10,7 @@ import type { DesktopUpdateConfigVersion } from '../../update-settings.ts'
- /** Origin of the active update channel: locked default stable vs unlocked explicit user selection. */
- export type DesktopChannelSource = 'default' | 'explicit'
- /** Platform identifier sent on feed metadata requests, matching Platform client headers. */
--export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win'
-+export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win' | 'desktop-linux'
- /** CPU architecture identifier sent on feed metadata requests. */
- export type DesktopFeedArch = 'arm64' | 'x64'
- /** Generic server options consumed by electron-updater's GenericProvider. */
-@@ -46,6 +46,8 @@ type DesktopProviderUpdater = {
- export function resolveDesktopFeedPlatform(platform: NodeJS.Platform = process.platform): DesktopFeedPlatform {
-   if (platform === 'darwin') return 'desktop-mac'
-   if (platform === 'win32') return 'desktop-win'
-+  // Linux self-host builds use the same generic feed; the header is informational and ignored by static hosts.
-+  if (platform === 'linux') return 'desktop-linux'
-   throw new Error(`desktop update: unsupported feed platform ${platform}`)
- }
- 
 diff --git a/apps/desktop/tests/update-provider.spec.ts b/apps/desktop/tests/update-provider.spec.ts
-index 0c8d9df..948a6b4 100644
+index 03ffc49f..d8b5213f 100644
 --- a/apps/desktop/tests/update-provider.spec.ts
 +++ b/apps/desktop/tests/update-provider.spec.ts
 @@ -52,8 +52,9 @@ describe('desktop feed metadata headers', () => {
@@ -808,89 +960,9 @@ index 0c8d9df..948a6b4 100644
      expect(() => resolveDesktopFeedArch('ia32')).toThrow(/unsupported feed architecture ia32/u)
    })
  
-
-diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index bc1dcf0..c6cebf5 100644
---- a/apps/desktop/scripts/electron-builder-config.mjs
-+++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -312,6 +312,10 @@ export function createElectronBuilderConfig(
-     },
-     linux: {
-       icon: fileURLToPath(new URL('../resources/icons', import.meta.url)),
-+      // Electron 的 WM_CLASS/app_id 来自 package.json 名称（@deepseek-ai/dsh-desktop →
-+      // deepseek-ai-dsh-desktop），与默认 StartupWMClass=productName 不一致；GNOME Dock
-+      // 因此无法把窗口关联到本 .desktop，显示通用齿轮图标。这里显式对齐。
-+      desktop: { entry: { StartupWMClass: 'deepseek-ai-dsh-desktop' } },
-       category: 'Development',
-       // electron-builder derives the Linux executable name from the scoped package name
-       // (@deepseek-ai/dsh-desktop), which its path sanitizer rejects; pin the product name.
-diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index c90a110..55b1952 100644
---- a/apps/desktop/src/main.ts
-+++ b/apps/desktop/src/main.ts
-@@ -1305,6 +1305,14 @@ async function main(): Promise<void> {
-     devToolsF12Shortcut,
-   ]
-   const refreshApplicationMenu = (): void => {
-+    // Linux self-host packages: a native application menu renders as a foreign
-+    // "应用 / Edit" row inside the window. Linux desktop apps normally have none;
-+    // settings, update checks and quitting all remain available in the app UI.
-+    if (process.platform === 'linux') {
-+      Menu.setApplicationMenu(null)
-+      tray?.relabel()
-+      return
-+    }
-     Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'win32'
-       ? windowsDevToolsShortcuts : [{
-         label: darwin ? app.name : currentDesktopLocale().messages.application,
-
-diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
-index c6cebf5..e9db955 100644
---- a/apps/desktop/scripts/electron-builder-config.mjs
-+++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -132,7 +132,10 @@ export function createElectronBuilderConfig(
-     '**/node_modules/@deepseek-ai/node-addon-system-*/**/*',
-     // LaunchServices opens the Computer Use helper as an application, so every file of its bundles stays on disk.
-     // Both architectures ship: they form one notarized payload whose manifest staging verifies as a whole.
--    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*']
-+    '**/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/**/*',
-+    // Electron+Linux: sharp's native libvips segfaults; the WASM fallback needs its .wasm file unpacked.
-+    '**/*.wasm',
-+    '**/node_modules/@img/sharp-wasm32/**/*']
-   const windowsSigner = packagesWindows && !unsigned
-     ? createWindowsTokenSigner({
-         certificateFile: env.DSH_DESKTOP_WINDOWS_CER_FILE,
-@@ -220,6 +222,8 @@ export function createElectronBuilderConfig(
-       { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
-       // Windows tray bitmaps; macOS keeps the Dock and ships no menu bar icon.
-       ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
-+      // Linux self-host build: tray icon generated from the official desktop icon in CI.
-+      ...(packagesLinux ? [{ from: fileURLToPath(new URL('../resources/tray.png', import.meta.url)), to: 'tray.png' }] : []),
-     ],
-     mac: {
-       icon: fileURLToPath(new URL('../resources/icon-macos.png', import.meta.url)),
-diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 55b1952..e2185fe 100644
---- a/apps/desktop/src/main.ts
-+++ b/apps/desktop/src/main.ts
-@@ -1321,8 +1321,11 @@ async function main(): Promise<void> {
-     tray?.relabel()
-   }
-   refreshApplicationMenu()
--  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
--  if (process.platform === 'win32') {
-+  // Linux self-host build: closing the window already hides it to the tray; give it a tray icon.
-+  const trayIconPath = process.platform === 'linux'
-+    ? join(process.resourcesPath, 'tray.png')
-+    : development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
-+  if (process.platform === 'win32' || process.platform === 'linux') {
-     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
-     try {
-       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
-
 diff --git a/patches/sharp@0.35.5.patch b/patches/sharp@0.35.5.patch
 new file mode 100644
-index 0000000..3c5c737
+index 00000000..3c5c7372
 --- /dev/null
 +++ b/patches/sharp@0.35.5.patch
 @@ -0,0 +1,30 @@
@@ -925,168 +997,14 @@ index 0000000..3c5c737
 +   sharp = require(`../src/build/Release/sharp-${runtimePlatform}-${version}.node`);
 + } catch (err) {
 diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
-index b2038b2..7f56a88 100644
+index 050cc8af..b919fd89 100644
 --- a/pnpm-workspace.yaml
 +++ b/pnpm-workspace.yaml
-@@ -124,6 +124,7 @@ minimumReleaseAgeExclude:
+@@ -130,6 +130,7 @@ minimumReleaseAgeExclude:
    # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
    - '@browserbasehq/stagehand@4.4.0'
  patchedDependencies:
 +  sharp@0.35.5: patches/sharp@0.35.5.patch
    '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
-   '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch
+   '@earendil-works/pi-ai@1.8.0': patches/@earendil-works__pi-ai@1.8.0.patch
    '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
-
-diff --git a/apps/desktop/scripts/runtime-patch-policy.ts b/apps/desktop/scripts/runtime-patch-policy.ts
-index a56dc95..e8716ae 100644
---- a/apps/desktop/scripts/runtime-patch-policy.ts
-+++ b/apps/desktop/scripts/runtime-patch-policy.ts
-@@ -20,6 +20,8 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
-   'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
-   'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },
-   'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },
-+  // Electron+Linux: sharp's prebuilt libvips segfaults; the runtime Host needs the WASM fallback patch.
-+  'sharp@0.35.5': { scope: 'shared', reason: 'Runtime image attachments need the Electron+Linux WASM fallback.' },
- }
- 
- /** Reviewed Desktop dependency constraints, independent of patch selection. */
-
-diff --git a/apps/desktop/src/keyboard.ts b/apps/desktop/src/keyboard.ts
-index b0fc785..95a757b 100644
---- a/apps/desktop/src/keyboard.ts
-+++ b/apps/desktop/src/keyboard.ts
-@@ -27,6 +27,8 @@ export function installDesktopShortcuts(
-    * @param modifiers - edit modifiers.
-    */
-   sendEditingKey(keyCode: string, modifiers: Array<'control'>): void
-+  /** Send a registered command to the product window from a native menu (e.g. tray). */
-+  sendMenuCommand(commandId: string, focusWindow?: () => void): void
-   attach(window: BrowserWindow): void
-   /**
-    * Intercept an approved browser guest's keys until its lease ends.
-@@ -268,6 +270,16 @@ export function installDesktopShortcuts(
-         click: sendMenuClose,
-       }] }
-     },
-+    sendMenuCommand(commandId, focusWindow) {
-+      if (revision === undefined) return
-+      const current = getWindow()
-+      if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
-+      focusWindow?.()
-+      const window = getWindow()
-+      if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
-+        || overlayInput(window).blocked) return
-+      window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
-+    },
-     settingsMenuItem(label, available = true, focusWindow) {
-       const accelerator = menuAccelerator(settingsBinding)
-       return {
-@@ -277,15 +289,7 @@ export function installDesktopShortcuts(
-         ...accelerator === undefined ? {} : { accelerator },
-         click: () => {
-           if (!available || !settingsEnabled || revision === undefined || recording) return
--          const current = getWindow()
--          if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
--          focusWindow?.()
--          const window = getWindow()
--          if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
--            || overlayInput(window).blocked) return
--          window.webContents.send(DESKTOP_IPC.shortcutsInput, {
--            kind: 'menu', commandId: 'settings.open', revision,
--          })
-+          sendMenuCommand('settings.open', focusWindow)
-         },
-       }
-     },
-diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index e2185fe..61bb48a 100644
---- a/apps/desktop/src/main.ts
-+++ b/apps/desktop/src/main.ts
-@@ -1329,6 +1329,13 @@ async function main(): Promise<void> {
-     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
-     try {
-       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
-+        extraItems: () => [
-+          { label: locale.id === 'zh-CN' ? '新会话' : 'New Session',
-+            click: () => { shortcuts.sendMenuCommand('session.new', focusPrimaryWindow) } },
-+          { label: currentDesktopLocale().messages.settingsMenu,
-+            click: () => { shortcuts.sendMenuCommand('settings.open', focusPrimaryWindow) } },
-+          { label: currentDesktopLocale().messages.checkUpdatesMenu, click: () => { void openUpdatePrompt(true) } },
-+        ],
-         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() } })
-     } catch (error) { console.warn('desktop tray: unavailable', error) }
-   }
-diff --git a/apps/desktop/src/tray.ts b/apps/desktop/src/tray.ts
-index b2ce416..ff34da4 100644
---- a/apps/desktop/src/tray.ts
-+++ b/apps/desktop/src/tray.ts
-@@ -1,6 +1,6 @@
- /** Windows system tray: the always-present way back to a hidden window and the explicit quit entry. */
- 
--import { Menu, nativeImage, Tray } from 'electron'
-+import { Menu, nativeImage, Tray, type MenuItemConstructorOptions } from 'electron'
- import type { DesktopLocale } from './locale.ts'
- 
- /** Main-process actions the tray triggers; both run the same paths as the window and application menu. */
-@@ -12,6 +12,8 @@ export interface DesktopTrayOptions {
-   readonly open: () => void
-   /** Request quit through the same confirmation as every other quit entry. */
-   readonly quit: () => void
-+  /** Extra platform-specific menu entries, inserted above Quit. */
-+  readonly extraItems?: () => MenuItemConstructorOptions[]
- }
- 
- /** Tray icon present for the whole run, not only while the window is hidden. */
-@@ -32,9 +34,12 @@ export class DesktopTray {
-     if (tray === undefined) return
-     const { messages } = this.options.locale()
-     tray.setToolTip(messages.aboutProduct)
-+    const extra = this.options.extraItems?.() ?? []
-     tray.setContextMenu(Menu.buildFromTemplate([
-       { label: messages.openApplication, click: () => { this.options.open() } },
-       { type: 'separator' },
-+      ...extra,
-+      ...(extra.length > 0 ? [{ type: 'separator' as const }] : []),
-       { label: messages.quitApplication, click: () => { this.options.quit() } },
-     ]))
-   }
-
-diff --git a/apps/desktop/src/keyboard.ts b/apps/desktop/src/keyboard.ts
-index 95a757b..aed34ed 100644
---- a/apps/desktop/src/keyboard.ts
-+++ b/apps/desktop/src/keyboard.ts
-@@ -244,6 +244,16 @@ export function installDesktopShortcuts(
-     return dispose
-   }
- 
-+  const sendMenuCommand = (commandId: string, focusWindow?: () => void): void => {
-+    if (revision === undefined) return
-+    const current = getWindow()
-+    if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
-+    focusWindow?.()
-+    const window = getWindow()
-+    if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
-+      || overlayInput(window).blocked) return
-+    window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
-+  }
-   return {
-     sendEditingKey(keyCode, modifiers) {
-       const window = getWindow()
-@@ -270,16 +280,7 @@ export function installDesktopShortcuts(
-         click: sendMenuClose,
-       }] }
-     },
--    sendMenuCommand(commandId, focusWindow) {
--      if (revision === undefined) return
--      const current = getWindow()
--      if (current === undefined || current.isDestroyed() || !current.isEnabled() || overlayInput(current).blocked) return
--      focusWindow?.()
--      const window = getWindow()
--      if (window === undefined || window.isDestroyed() || (focusWindow === undefined && !window.isFocused()) || !window.isEnabled()
--        || overlayInput(window).blocked) return
--      window.webContents.send(DESKTOP_IPC.shortcutsInput, { kind: 'menu', commandId, revision })
--    },
-+    sendMenuCommand,
-     settingsMenuItem(label, available = true, focusWindow) {
-       const accelerator = menuAccelerator(settingsBinding)
-       return {
